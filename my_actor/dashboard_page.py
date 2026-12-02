@@ -290,7 +290,7 @@ function editMemory(m){
   var content=h('textarea',{required:true,maxlength:20000,name:'content'});content.value=m.content||'';
   var tags=h('input',{name:'tags',placeholder:'comma separated'});tags.value=(m.tags||[]).join(', ');
   var f=h('form',{class:'add'},h('h2',{text:'Edit memory'}),h('label',{},'Title',title),h('label',{},'What should be remembered',content),h('label',{},'Tags',tags),
-    h('div',{class:'row'},h('button',{class:'btn acc',type:'submit',text:'Save changes'}),h('span',{class:'note',text:'Costs one memory change ($0.01) if something changed.'})));
+    h('div',{class:'row'},h('button',{class:'btn acc',type:'submit',text:'Save changes'}),h('span',{class:'note',text:'Costs one memory change ($0.002 or less) if something changed.'})));
   f.addEventListener('submit',function(e){e.preventDefault();
     api('edit',{body:{id:m.id,title:title.value,content:content.value,tags:tags.value.split(',').map(function(x){return x.trim()}).filter(Boolean)}}).then(function(r){
       if(r.ok===false){if(r.error==='KEY_REQUIRED'||r.error==='BAD_KEY')return;toast(r.message||'Failed',true);return;}
@@ -459,7 +459,7 @@ function viewMemories(){
   function drawSel(){selBar.textContent='';var n=state.sel.size;if(!n)return;
     selBar.appendChild(confirmBtn('Forget '+n+' selected',function(){forgetMany(Array.from(state.sel))}));
     selBar.appendChild(h('button',{class:'btn ghost',type:'button',text:'Clear selection',onclick:function(){state.sel.clear();render();}}));
-    selBar.appendChild(h('span',{class:'note',text:'Forgetting costs $0.01 each. Forgotten items stay under More, in case you change your mind.'}));}
+    selBar.appendChild(h('span',{class:'note',text:'Forgetting costs $0.002 or less each. Forgotten items stay under More, in case you change your mind.'}));}
   var collection=state.from==='reference'&&state.platform?state.platform:state.from;
   var request=q({q:state.q,status:state.status,sort:state.sort,tag:state.tag,
     scope:state.scope,unscoped:state.unscoped?'1':'',collection:collection,limit:50});
@@ -500,7 +500,7 @@ function viewAdd(){
   var f=h('form',{class:'add'},
     h('p',{class:'note',text:'Write it the way you would tell a person. For a web page or video, paste its link on Home instead.'}),h('label',{},'Short name',title),h('label',{},'What should be remembered',content),
     h('details',{},h('summary',{class:'note',text:'More options'}),h('label',{},'Kind',type),h('label',{},'Labels',tags),h('label',{},'Project',ownerProject)),
-    h('div',{class:'row'},h('button',{class:'btn acc',type:'submit',text:'Save to memory'}),h('span',{class:'note',text:'Costs one memory change ($0.01).'})));
+    h('div',{class:'row'},h('button',{class:'btn acc',type:'submit',text:'Save to memory'}),h('span',{class:'note',text:'Costs one memory change ($0.002 or less).'})));
   f.addEventListener('submit',function(e){e.preventDefault();
     api('add',{body:{title:title.value,content:content.value,type:type.value,scope:ownerProject.value,tags:tags.value.split(',').map(function(s){return s.trim()}).filter(Boolean)}}).then(function(r){
       if(r.ok===false)toast(r.message||'Failed',true);else{toast(r.duplicate?(r.message||'Already remembered'):'Saved');title.value='';content.value='';tags.value='';refreshOverview();}
@@ -646,7 +646,7 @@ function viewImport(){
         h('pre',{class:'snip',text:prompt}),copy),
       h('li',{text:'Review the reply. Remove anything private, incorrect or out of date, then paste the list below.'}),
       h('li',{text:'Choose Preview to check the list, then choose Import to save it to your inbox.'}))));
-  box.appendChild(h('p',{class:'note',text:'Preview is free. Saving costs $0.01 in total, however many items.'}));
+  box.appendChild(h('p',{class:'note',text:'Preview is free. Saving costs $0.002 or less in total, however many items.'}));
   var text=h('textarea',{required:true,name:'text',placeholder:'- I prefer short answers\n- My company is called ...\n\nor paste an export file here'});
   var file=h('input',{type:'file',accept:'.json,.txt,.md,application/json,text/plain'});
   file.addEventListener('change',function(){var f=file.files&&file.files[0];if(!f)return;if(f.size>900000){toast('That file is too big (900 KB max). Split it.',true);return;}var rd=new FileReader();rd.onload=function(){text.value=String(rd.result||'');};rd.readAsText(f);});

@@ -218,7 +218,7 @@ def register_tools(
         By default notes and web pages are saved for good at once (result.autoApproval says yes/no
         and why); the owner can switch to reviewing first. Imports always wait for the owner.
         dry_run previews without writing.
-        Charged $0.01 only when something was actually saved (never for dry runs or duplicates).
+        Charged $0.002 or less only when something was actually saved (never for dry runs or duplicates).
         """
         brain = await get_brain()
         brain.auto_open = brain.auto_open or auto_mode
@@ -434,7 +434,7 @@ def register_tools(
         """
         Use when the owner says yes to a waiting memory. Keeps one memory_id or up to 100
         memory_ids, so every tool can find them from then on. dry_run previews without writing.
-        Charged $0.01 per call that kept something.
+        Charged $0.002 or less per call that kept something.
         """
         if human_only:
             return _ok({'ok': False, 'error': 'APPROVAL_REQUIRES_HUMAN', 'message': HUMAN_APPROVAL_MESSAGE})
@@ -483,7 +483,7 @@ def register_tools(
     async def inbox_reject(memory_id: str, reason: str | None = None) -> dict:
         """
         Use when the owner says no to a waiting memory. It leaves the waiting list and is never
-        shown to AI tools. Charged $0.01.
+        shown to AI tools. Charged $0.002 or less.
         """
         brain = await get_brain()
         result = await brain.inbox_reject(memory_id, reason=reason)
@@ -564,7 +564,7 @@ def register_tools(
         """
         Use when the owner says something is wrong, out of date or should be forgotten. The
         memory stops showing up for AI tools; the owner can still see it in their history.
-        Charged $0.01.
+        Charged $0.002 or less.
         """
         brain = await get_brain()
         result = await brain.memory_forget(memory_id, reason=reason)
@@ -659,7 +659,7 @@ def register_tools(
         situation = one short sentence on what you and the user were working on; it is stored with
         each saved fact, next to the user's own words, so a tool reading it later knows the context.
         kind=agent proposes scoped work. kind=reference files supplied excerpts with source_url. Both wait for review.
-        dry_run lists what the rules alone would save. Charged $0.01 once per call that saved
+        dry_run lists what the rules alone would save. Charged $0.002 or less once per call that saved
         something; the built-in AI step adds its own small charge only when it found a fact.
         """
         brain = await get_brain()

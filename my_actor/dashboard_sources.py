@@ -101,7 +101,7 @@ function viewFollow(){
       h('fieldset',{class:'choice'},h('legend',{text:'What should happen with new items?'}),
         h('label',{class:'row'},ask,h('span',{text:' Send new items to review. I can keep or decline them whenever I have time.'})),
         h('label',{class:'row'},keep,h('span',{text:' Keep them without asking. Best for sources I fully trust.'}))),
-      h('div',{class:'row'},h('button',{class:'btn acc',type:'submit',text:'Add source'}),h('span',{class:'note',text:'Adding a source is free. A check that saves new items costs $0.01 per check, plus Apify platform usage.'})));
+      h('div',{class:'row'},h('button',{class:'btn acc',type:'submit',text:'Add source'}),h('span',{class:'note',text:'Adding a source is free. A check that saves new items costs $0.002 or less per check, plus Apify platform usage.'})));
     f.addEventListener('submit',function(e){e.preventDefault();if(busy)return;busy=true;toast('Looking for the feed…');
       api('follows/add',{body:{target:target.value,scope:project.value,autoApprove:keep.checked,schedule:{cadence:'manual'}}}).then(function(r){busy=false;
         if(r.ok===false){fail(r);return;}
@@ -130,7 +130,7 @@ function viewFollow(){
 
   function drawDigest(d){dBox.textContent='';d=d||{};
     dBox.appendChild(h('summary',{text:'Summary of what you learned'}));
-    var cost=d.usesOwnKey?'Because you use your own AI key, a digest costs one memory change ($0.01).':(d.priceUsd?('Each digest costs $'+d.priceUsd+'.'):'');
+    var cost=d.usesOwnKey?'Because you use your own AI key, a digest costs one memory change ($0.002 or less).':(d.priceUsd?('Each digest costs $'+d.priceUsd+'.'):'');
     dBox.appendChild(h('p',{class:'note',text:d.possible?('Let an AI sum up what your followed videos, blogs and saved links taught you, written for you. '+cost+' Nothing new, no charge.'):'Turn on AI note-taking in Settings to use this.'}));
     if(!d.possible)return;
     var sel=h('select',{name:'every'});[['off','Off'],['daily','Every day'],['weekly','Every week'],['monthly','Every month']].forEach(function(o){var op=h('option',{value:o[0],text:o[1]});if((d.every||'off')===o[0])op.selected=true;sel.appendChild(op);});
@@ -171,12 +171,12 @@ function viewFollow(){
       var items=r.items||[],ids=items.map(function(m){return m.id});
       if(!items.length){body.appendChild(empty(tab==='kept'?'Nothing kept from this source yet.':(fw.autoApprove?'Nothing is waiting. This source keeps new items without asking.':'Nothing is waiting. Press Check now to look for new items.')));return;}
       if(tab==='waiting'){
-        body.appendChild(h('p',{class:'note',text:'Keep what is useful, decline the rest. Declined items are never shown to your AI tools. One action costs $0.01, however many items.'}));
+        body.appendChild(h('p',{class:'note',text:'Keep what is useful, decline the rest. Declined items are never shown to your AI tools. One action costs $0.002 or less, however many items.'}));
         body.appendChild(h('div',{class:'bar'},
           h('button',{class:'btn acc',type:'button',text:'Keep all '+items.length,onclick:function(){decide('approve',ids)}}),
           confirmBtn('Decline all '+items.length,function(){decide('reject',ids)})));
       }else{
-        body.appendChild(h('p',{class:'note',text:'These are in your memory now. Forget one to take it out ($0.01).'}));
+        body.appendChild(h('p',{class:'note',text:'These are in your memory now. Forget one to take it out ($0.002 or less).'}));
       }
       var ul=h('ul',{class:'list'});
       items.forEach(function(m){
@@ -241,7 +241,7 @@ function viewFollow(){
         h('button',{class:'btn',type:'button',text:'Remove, keep its memories',onclick:gone(false)}),
         all?confirmBtn('Remove and clear all '+all,gone(true)):null,
         h('button',{class:'btn link',type:'button',text:'Cancel',onclick:function(){state.srcLeave='';render();}})),
-      all?h('p',{text:'Clearing forgets the kept items and declines the waiting ones. It costs $0.01 in total.'}):null));
+      all?h('p',{text:'Clearing forgets the kept items and declines the waiting ones. It costs $0.002 or less in total.'}):null));
   }
 
   drawAdd();

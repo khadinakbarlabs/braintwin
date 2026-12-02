@@ -7,7 +7,7 @@ cross-site form cannot act for the owner; POSTs must also carry `X-Dashboard: 1`
 
 What it can do, with the same rules and the same charges as the MCP tools:
   read     overview, inbox, memories (filter / sort / page), one memory in full   (free)
-  write    approve, reject, forget, add a note                                   ($0.01 per request
+  write    approve, reject, forget, add a note                                   ($0.002 or less per request
            that really changed something, same `tool-call` event as the tools)
 
 Owner-level approval lives here on purpose (the dashboard is the human side of the inbox). Turn the
