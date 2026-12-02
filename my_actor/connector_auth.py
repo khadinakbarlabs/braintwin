@@ -134,6 +134,14 @@ def token_for(account):
         return fresh['access_token']
 
 
+def signed_in(account):
+    """True while this computer still holds a sign-in for the account. Never renews or changes it."""
+    try:
+        return bool(_stored(_vault(), _owner(account)))
+    except Exception:  # noqa: BLE001 - an unreadable keyring counts as signed out
+        return False
+
+
 def authorize(expected=None):
     current = state_dir() / 'account'
     if not expected and current.exists():
@@ -168,3 +176,5 @@ def logout():
                 vault.delete_password(SERVICE, owner)
             current.unlink()
             clear_signin_problem(owner)
+            from .recall_cache import forget
+            forget(owner)  # the private copy of the search list leaves with the sign-in

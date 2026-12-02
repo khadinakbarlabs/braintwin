@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import UTC, datetime
 from pathlib import Path
 import logging
 import os
@@ -14,14 +13,13 @@ from .brain import BrainStore, scope_tag_for
 from .constants import APPROVAL_AUTO, ENV_APPROVAL
 from .brand import env_value
 from .capture import capture_declined, extract_candidates, user_turns
-from .context_pack import FENCE, _line
-from .ranking import is_expired
 from .policy import contains_secret, contains_sensitive_id, normalize_text
+from .recall import recall_text, session_text
+from .typed import typed_text
 
 logger = logging.getLogger(__name__)
 
 CLIENTS = ('claude-code', 'codex', 'cursor', 'gemini-cli')
-CONTEXT_TOKENS = 1200
 MAX_PROMPT_CHARS = 8000
 
 EVENT_NAMES = {
@@ -57,43 +55,66 @@ def _workspace(data: dict[str, Any]) -> tuple[str, str]:
     return root.name, f'{root.name[:40]}-{fingerprint}'
 
 
-async def _session_context(brain: BrainStore, scope: str) -> str:
-    # Startup has no task query. Inject current-workspace notes and genuinely global preferences.
-    now = datetime.now(UTC)
-    tag = scope_tag_for(scope)
-    recent = []
-    for row in (await brain._current_index_entries()).values():
-        if row.get('status') != 'approved' or is_expired(row, now):
-            continue
-        scopes = {str(t).lower() for t in row.get('tags', []) if str(t).lower().startswith('scope:')}
-        local = tag in scopes
-        origin = row.get('origin') or {}
-        legacy_project = str(origin.get('by', '')).endswith('-hook') and origin.get('situation') != 'Working in an AI coding tool'
-        if not local and (scopes or legacy_project or row.get('type') not in ('preference', 'profile')):
-            continue
-        recent.append((local, str(row.get('updatedAt', '')), row))
-    lines = [FENCE]
-    for _, _, row in sorted(recent, key=lambda item: item[:2], reverse=True)[:6]:
-        line = _line(row.get('title'), row.get('summary'), row['id'], row.get('origin'))
-        if sum(map(len, lines)) + len(line) + len(lines) <= CONTEXT_TOKENS * 4:
-            lines.append(line)
-    return '\n'.join(lines) if len(lines) > 1 else ''
+def context_output(client: str, event: str, text: str) -> dict[str, Any] | None:
+    """Hook reply that adds text to the conversation, or None where the tool's event cannot carry any."""
+    name = EVENT_NAMES.get(client, {}).get(event)
+    if not name:
+        return None
+    if client == 'cursor':
+        return {'additional_context': text} if event == 'session-start' else None
+    return {'hookSpecificOutput': {'hookEventName': name, 'additionalContext': text}}
 
 
 def prompt_candidates(client: str, data: dict[str, Any]) -> list[dict[str, Any]]:
     event = EVENT_NAMES.get(client, {}).get('prompt')
     if not event or data.get('hook_event_name', event) != event or data.get('is_background_agent') is True:
         return []
-    text = data.get('prompt')
-    if not isinstance(text, str) or not text.strip():
+    # Only the owner's own words count: reports from helper agents, automatic events and app notes are left out.
+    text = typed_text(data.get('prompt'))
+    if not text:
         return []
-    # Inspect the full submitted turn before truncating text for extraction.
+    # Inspect everything the owner typed before truncating text for extraction.
     normalized = normalize_text(text)
     if capture_declined(normalized) or contains_secret(normalized) or contains_sensitive_id(normalized):
         return []
     turns = user_turns(text)
     user_text = '\n'.join(turns) if turns is not None else text
     return extract_candidates(user_text[:MAX_PROMPT_CHARS])
+
+
+async def _before(brain: BrainStore, data: dict[str, Any]) -> tuple[list[Any], str, set[str]]:
+    """Kept memories as they were before this message, the chat, and what this chat was already shown."""
+    try:
+        from .recall_cache import seen_ids, session_of  # late: it imports the setup module, which imports this one
+
+        session = session_of(data)
+        return list((await brain._current_index_entries()).values()), session, seen_ids(session)
+    except Exception as exc:  # noqa: BLE001 - recall is a bonus; saving must go on without it
+        logger.warning('recall skipped: %s', type(exc).__name__)
+        return [], '', set()
+
+
+def _recalled(
+    client: str, event: str, rows: list[Any], data: dict[str, Any], scope: str, shown: set[str],
+) -> tuple[str, list[str]]:
+    try:
+        if event == 'session-start':
+            return session_text(rows, scope)
+        prompt = typed_text(data.get('prompt'))
+        if prompt and context_output(client, event, 'x') is not None:
+            return recall_text(rows, prompt[:MAX_PROMPT_CHARS], scope, skip_ids=shown)
+    except Exception as exc:  # noqa: BLE001 - a recall problem must never cost the save made above
+        logger.warning('recall skipped: %s', type(exc).__name__)
+    return '', []
+
+
+def _remember_shown(session: str, ids: list[str]) -> None:
+    try:
+        from .recall_cache import mark_seen
+
+        mark_seen(session, ids)
+    except Exception as exc:  # noqa: BLE001 - worst case the same lines are shown once more
+        logger.warning('recall note skipped: %s', type(exc).__name__)
 
 
 async def run_hook(
@@ -107,20 +128,19 @@ async def run_hook(
         if not expected or data.get('hook_event_name', expected) != expected or data.get('is_background_agent') is True:
             return fallback
         name, scope = _workspace(data)
-        if event == 'session-start':
-            text = await _session_context(brain, scope)
-            if text:
-                if client == 'cursor':
-                    return {'additional_context': text}
-                return {'hookSpecificOutput': {'hookEventName': expected, 'additionalContext': text}}
-        else:
-            found = prompt_candidates(client, data)
-            if found:
-                await brain.save_captured(
-                    found, tags=[scope_tag_for(scope)] if scope else [], agent=f'{client}-hook',
-                    auto=(env_value(ENV_APPROVAL) or APPROVAL_AUTO).strip().lower() == APPROVAL_AUTO,
-                    situation=f'Working in {name}' if name else 'Working in an AI coding tool',
-                )
+        rows, session, shown = await _before(brain, data)
+        found = prompt_candidates(client, data) if event != 'session-start' else []
+        if found:
+            await brain.save_captured(
+                found, tags=[scope_tag_for(scope)] if scope else [], agent=f'{client}-hook',
+                auto=(env_value(ENV_APPROVAL) or APPROVAL_AUTO).strip().lower() == APPROVAL_AUTO,
+                situation=f'Working in {name}' if name else 'Working in an AI coding tool',
+            )
+        text, ids = _recalled(client, event, rows, data, scope, shown)
+        reply = context_output(client, event, text) if text else None
+        if reply:
+            _remember_shown(session, ids)
+            return reply
     except Exception as exc:  # noqa: BLE001 - the host must run even if memory fails
         if raise_on_error:
             raise  # the CLI rolls the transaction back before returning an empty result

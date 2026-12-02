@@ -133,6 +133,27 @@ class InstalledConnectionTests(unittest.TestCase):
         self.assertEqual(data['mcp_servers']['braintwin']['env']['MY_SETTING'], 'kept')
         self.assertIn('# my personal defaults', config.read_text())
 
+    def test_each_message_recalls_a_matching_kept_memory_once_per_chat(self):
+        self.connect('claude-code')
+        command = self.command('claude-code', 'UserPromptSubmit')
+        self.fire(command, 'UserPromptSubmit', prompt='I prefer weekly status reports on Fridays.')
+        ask = {'prompt': 'Which day should the weekly status reports go out?', 'session_id': 'chat-1'}
+        first = self.fire(command, 'UserPromptSubmit', **ask)
+        self.assertEqual(first['hookSpecificOutput']['hookEventName'], 'UserPromptSubmit')
+        self.assertIn('Fridays', first['hookSpecificOutput']['additionalContext'])
+        self.assertEqual(self.fire(command, 'UserPromptSubmit', **ask), {})
+        self.assertEqual(self.fire(command, 'UserPromptSubmit', prompt='Rename the parser and run the linter', session_id='chat-2'), {})
+        self.assertEqual(self.fire(command, 'UserPromptSubmit', prompt='thanks', session_id='chat-3'), {})
+        self.assertEqual(json.loads(self.cli('health').stdout)['memoryTotal'], 1)
+
+    def test_cursor_message_event_stays_silent_but_still_saves(self):
+        self.connect('cursor')
+        command = self.command('cursor', 'beforeSubmitPrompt')
+        self.fire(command, 'beforeSubmitPrompt', prompt='I prefer weekly status reports on Fridays.')
+        out = self.fire(command, 'beforeSubmitPrompt', prompt='Which day should the weekly status reports go out?')
+        self.assertEqual(out, {'continue': True})
+        self.assertEqual(json.loads(self.cli('health').stdout)['memoryTotal'], 1)
+
     def test_ask_first_keeps_new_preference_out_of_recall(self):
         self.connect('claude-code')
         self.assertEqual(self.cli('policy', 'off').returncode, 0)

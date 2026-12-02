@@ -24,7 +24,7 @@ class CloudInstallTests(unittest.TestCase):
             self.assertEqual(current_target('cursor', cli), ('apify', 'Owner123'))
             self.assertIn('--installed', (path.parent / 'hooks.json').read_text())
             events = json.loads((path.parent / 'hooks.json').read_text())['hooks']
-            self.assertNotIn('sessionStart', events)
+            self.assertIn('sessionStart', events)  # cloud storage recalls at session start too
             seen = []
             configure('cursor', cli, 'apify', authorize=lambda owner: seen.append(owner) or owner)
             self.assertEqual(seen, ['Owner123'])

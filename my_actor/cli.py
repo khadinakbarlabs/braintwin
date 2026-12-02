@@ -297,7 +297,12 @@ async def _cmd_hook(args: argparse.Namespace) -> dict[str, Any]:
                 else:
                     signin_health.dispatch_signin_check(value)
                 notice = signin_health.signin_notice(args.client, args.event, value, str(binary()))
-                return notice or empty_output(args.event, args.client)
+                if notice or signin_health.signin_problem(value) is not None:
+                    return notice or empty_output(args.event, args.client)
+                from .hooks import _payload as hook_payload
+                from .recall_cache import cloud_context
+                recalled = cloud_context(args.client, args.event, value, hook_payload(raw))
+                return recalled or empty_output(args.event, args.client)
             os.environ['BRAINTWIN_SQLITE'] = value
         with sqlite_transaction() as (kv, audit):
             brain = BrainStore(kv=kv, audit=audit)

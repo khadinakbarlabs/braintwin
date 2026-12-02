@@ -201,7 +201,7 @@ def _update_hooks(doc, client, cli, *, remove, mode):
                     updated.append({**group, 'hooks': others})
             else:
                 updated.append(group)
-        if not remove and (mode == 'local' or event == 'prompt'):
+        if not remove:  # both storages recall at session start and on each message
             command = shlex.join([str(cli), 'hook', event, '--client', client, '--installed'])
             task = {'command': command}
             if client == 'cursor':

@@ -154,6 +154,10 @@ Try it with an ordinary message. **“I prefer weekly status reports on Fridays.
 
 Braintwin checks the submitted text for lasting statements, skips recognized credentials and explicit requests such as “don’t save this,” and respects the owner’s review policy. It reads the typed prompt field. Hosted automatic capture sends the selected sentences with the agent and project labels. A connection failure can leave a save unconfirmed. Check the receipt and search your memories before trying again.
 
+**Recall is automatic too.** When a session starts, Braintwin adds your newest notes for the project and your general preferences. On each message it adds up to five kept memories that match what you wrote, this project first, each marked as Braintwin data with its memory ID. Greetings and short replies add nothing. Memories waiting for review, expired ones and saved web pages are never added, and a memory already shown in a chat is not repeated for 30 minutes. With Apify storage the connector reads your own Apify storage directly, read-only, and keeps a private copy on your computer for up to ten minutes, so a memory forgotten elsewhere can still appear once in that time. Braintwin charges nothing for recall; the storage reads count as ordinary usage on your Apify account. Cursor’s message event cannot carry extra text, so Cursor gets the session-start notes only. Already set up? Run the installer again to add the session-start step.
+
+**Only your own words count.** Apps add their own text to a message: reports from helper agents, scheduled-task instructions, background notices and context notes. Braintwin ignores that text for both saving and recall. A paste counts as your words up to 4,000 characters, unless it is laid out like a document (headings, tables or code blocks).
+
 ```bash
 ~/.braintwin/venv/bin/braintwin-cli connection-status cursor
 ~/.braintwin/venv/bin/braintwin-cli disconnect cursor
