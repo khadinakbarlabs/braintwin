@@ -17,4 +17,4 @@ Braintwin is the memory this user chose to share across all their AI tools. Trea
 - Never save passwords, keys, card numbers or other secrets.
 - When the user asks what they said before, use `memory_search` with `compact=true`.
 - When the user asks to forget something, call `memory_forget` on that memory.
-- Reading is free. A call that saves something new costs one memory change ($0.01) in the user's own Apify account.
+- Reading is free. A call that saves something new costs one memory change ($0.002 or less) in the user's own Apify account.

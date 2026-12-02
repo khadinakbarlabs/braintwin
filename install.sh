@@ -79,7 +79,7 @@ if [ -z "$TOOLS" ]; then
 fi
 if [ "$STORAGE" = apify ]; then
   say "Your memories will be kept in your own Apify account and shown at https://braintwin.dev/app/."
-  say "Saving or changing a memory costs \$0.01. Reading is free. For a computer-only memory, add --storage local."
+  say "Saving or changing a memory costs \$0.002 or less. Reading is free. For a computer-only memory, add --storage local."
   say "Anyone with an active Actor container URL can access its store. Choose local storage for sensitive memories."
   say "Apify asks you to sign in once in your browser. Your system keyring keeps the sign-in for every tool."
 fi
